@@ -82,12 +82,18 @@ async def stats_forever(bridge: Bridge, stop: asyncio.Event) -> None:
         log.info("stats: %s | %s", bridge.status_line(), dict(sorted(bridge.stats.items())))
 
 
-async def run(cfg: Config, rnsconfig: str | None) -> None:
+async def run(cfg: Config, rnsconfig: str | None) -> int:
     import RNS  # imported late so --check works without a Reticulum instance
 
     from .rrc_link import RrcClient, load_or_create_identity
 
-    RNS.Reticulum(configdir=rnsconfig, loglevel=RNS.LOG_WARNING)
+    # Only ever attach to a running rnsd. Never bring up interfaces of our own:
+    # that could start transmitting on whatever the Reticulum config enables.
+    try:
+        RNS.Reticulum(configdir=rnsconfig, loglevel=RNS.LOG_WARNING, require_shared_instance=True)
+    except (SystemExit, Exception) as e:
+        log.error("No shared Reticulum instance (is rnsd running?): %s", e)
+        return 3
     identity = load_or_create_identity(cfg.identity_path)
     log.info("Bridge RRC identity %s", RNS.prettyhexrep(identity.hash))
 
@@ -142,6 +148,7 @@ async def run(cfg: Config, rnsconfig: str | None) -> None:
         await asyncio.gather(*tasks, return_exceptions=True)
         await client.close()
         rrc_thread.join(timeout=5)
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -178,10 +185,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        asyncio.run(run(cfg, args.rnsconfig))
+        return asyncio.run(run(cfg, args.rnsconfig))
     except KeyboardInterrupt:
-        pass
-    return 0
+        return 0
 
 
 if __name__ == "__main__":
