@@ -14,11 +14,61 @@ Neither rrcd nor openhop_repeater is modified. Every default leans towards sendi
 - RRC → mesh is rate limited, and excess is dropped rather than queued.
 - The first run is dry-run.
 
-## Install
+## Install on Linux (systemd)
+
+It needs Python 3.11+ with venv support: Raspberry Pi OS Bookworm or newer (`apt install python3-venv`).
+Run the installer from the source directory, as the account that should run the bridge:
+
+```sh
+sudo ./install.sh --rns-tcp 192.168.1.20:4242   # Pi with no rnsd: set one up with a TCP uplink
+sudo ./install.sh                               # rnsd already set up as rnsd.service
+```
+
+The bridge is always a client of rnsd and never starts Reticulum interfaces itself.
+
+**rnsd handling:**
+
+| Situation | What the installer does |
+| --- | --- |
+| No rnsd installed | Sets one up: `/opt/reticulum`, `rnsd.service` (same user) and `~/.reticulum/config` with no interfaces, or one TCPClientInterface with `--rns-tcp` |
+| `rnsd.service` exists | Uses it |
+| `rnsd` found but no service | Leaves it alone and warns; `--with-rnsd` sets up the service |
+| `--no-rnsd` | Never touches rnsd |
+
+An existing Reticulum config is never changed. With no `--rns-tcp`, add an interface to `~/.reticulum/config` yourself, then run `sudo systemctl restart rnsd`.
+
+**Where things go:**
+
+| Path | Contents |
+| --- | --- |
+| `/opt/rrc-mc-bridge/venv` | the bridge code |
+| `/etc/rrc-mc-bridge/config.toml` | config, written once from the example, starts in dry-run; never overwritten |
+| `/var/lib/rrc-mc-bridge` | bridge identity and pause flag |
+| `rrc-mc-bridge.service` | systemd unit (wants `rnsd.service`), installed but **not started** |
+
+Then edit the config, check it, and start it:
+
+```sh
+sudo runuser -u pi -- /opt/rrc-mc-bridge/venv/bin/rrc-mc-bridge --check -c /etc/rrc-mc-bridge/config.toml
+sudo systemctl enable --now rrc-mc-bridge
+journalctl -u rrc-mc-bridge -f
+```
+
+- **Upgrade:** re-run `sudo ./install.sh`. It keeps the config and state and restarts the service if it's running.
+- **Remove:** `sudo ./install.sh --uninstall`. This keeps rnsd. Add `--purge` to also delete the bridge config and identity, and to remove rnsd if this script set it up. The Reticulum config is always kept.
+
+Service behaviour:
+
+- **Config error (exit 2):** the service doesn't restart.
+- **rnsd not running (exit 3):** it retries every 30 s.
+- **Shared instance only:** it never brings up Reticulum interfaces of its own.
+
+## Install elsewhere (Windows, manual)
 
 ```sh
 python -m venv .venv
 .venv/bin/pip install .            # Windows: .venv\Scripts\pip install .
+.venv/bin/rrc-mc-bridge -c ~/.rrc-mc-bridge/config.toml
 ```
 
 ## Set up
