@@ -88,6 +88,7 @@ python -m venv .venv
    ```
 
 2. Copy `config.example.toml` to `~/.rrc-mc-bridge/config.toml`. Set `hub_hash`, your `scope` region and the `[[bridge]]` mappings.
+   `path_hash_bytes` (default 2) sets the per-hop path hash width the companion uses for what it sends. The bridge sets it on every connect and reads it back to check.
 3. Check it: `rrc-mc-bridge --check -c ~/.rrc-mc-bridge/config.toml`
 4. Run it in dry-run (`dry_run = true`). It logs what it *would* send.
 5. Get the bridge's identity hash from the first log lines. On the hub, `/register` the room, and voice the bridge if the room is `+m`.

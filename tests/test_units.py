@@ -76,6 +76,14 @@ def test_duplicates_refused():
         parse(base(bridge=[m, {"channel": {"type": "hashtag", "name": "#b"}, "room": "r"}]))
 
 
+def test_path_hash_bytes():
+    assert parse(base()).path_hash_bytes == 2
+    assert parse(base(meshcore={"scope": "#t", "path_hash_bytes": 3})).path_hash_bytes == 3
+    for bad in (0, 4, "2", True):
+        with pytest.raises(ConfigError, match="path_hash_bytes"):
+            parse(base(meshcore={"scope": "#t", "path_hash_bytes": bad}))
+
+
 def test_scope_key_matches_meshcore():
     assert scope_key("au-nsw") == scope_key("#au-nsw") == hashlib.sha256(b"#au-nsw").digest()[:16]
 

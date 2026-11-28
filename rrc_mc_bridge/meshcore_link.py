@@ -29,6 +29,7 @@ CMD_DEVICE_QUERY = 22
 CMD_GET_CHANNEL = 31
 CMD_SET_CHANNEL = 32
 CMD_SET_FLOOD_SCOPE = 54
+CMD_SET_PATH_HASH_MODE = 61
 CMD_SET_DEFAULT_FLOOD_SCOPE = 63
 CMD_GET_DEFAULT_FLOOD_SCOPE = 64
 
@@ -47,6 +48,7 @@ RESP_DEFAULT_FLOOD_SCOPE = 28
 PUSH_MSG_WAITING = 0x83
 
 SELF_INFO_NAME_OFFSET = 58
+DEVICE_INFO_PATH_HASH_MODE_OFFSET = 81  # firmware v10+
 CHANNEL_NAME_SIZE = 32
 SCOPE_NAME_SIZE = 31
 CMD_TIMEOUT_S = 10.0
@@ -192,6 +194,18 @@ class CompanionClient:
         self.node_name = info[SELF_INFO_NAME_OFFSET:].split(b"\x00")[0].decode("utf-8", errors="replace")
         await self._command(bytes([CMD_DEVICE_QUERY, 3]), (RESP_DEVICE_INFO,))
         return self.node_name
+
+    async def set_path_hash_bytes(self, n: int) -> None:
+        """Set the per-hop path hash width (1, 2 or 3 bytes) and read it back."""
+        if n not in (1, 2, 3):
+            raise ValueError("path hash width must be 1, 2 or 3 bytes")
+        await self._command(bytes([CMD_SET_PATH_HASH_MODE, 0, n - 1]), (RESP_OK,))
+        info = await self._command(bytes([CMD_DEVICE_QUERY, 3]), (RESP_DEVICE_INFO,))
+        if len(info) <= DEVICE_INFO_PATH_HASH_MODE_OFFSET:
+            raise CompanionError("companion does not report path hash mode; cannot verify width")
+        got = info[DEVICE_INFO_PATH_HASH_MODE_OFFSET]
+        if got != n - 1:
+            raise CompanionError(f"path hash width read-back is {got + 1} bytes, wanted {n}")
 
     async def set_channel(self, spec: ChannelSpec) -> None:
         name = spec.name.encode("utf-8")[: CHANNEL_NAME_SIZE - 1].ljust(CHANNEL_NAME_SIZE, b"\x00")

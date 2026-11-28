@@ -11,6 +11,7 @@ port = 5060                    # dedicated companion frame server (see README)
 node_name = "rrc-bridge"       # must match the companion's node_name
 scope = "#au-nsw"              # region for scoped (transport) floods
 require_scope = true           # default; refuse to start without a scope
+path_hash_bytes = 2            # per-hop path hash width: 1, 2 or 3 bytes
 # text_prefix = "rrc: "        # optional, shown before <nick>
 # peer_bridge_names = []       # other bridges' node names to ignore
 

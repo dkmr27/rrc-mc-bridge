@@ -75,6 +75,7 @@ class Config:
     require_scope: bool
     text_prefix: str
     peer_bridge_names: tuple[str, ...]
+    path_hash_bytes: int
     # rrc
     hub_hash: bytes
     identity_path: Path
@@ -190,6 +191,10 @@ def parse(data: dict, *, base_dir: Path | None = None) -> Config:
             "Set scope = \"#your-region\" (recommended) or require_scope = false."
         )
 
+    path_hash_bytes = mc.get("path_hash_bytes", 2)
+    if not isinstance(path_hash_bytes, int) or isinstance(path_hash_bytes, bool) or path_hash_bytes not in (1, 2, 3):
+        raise ConfigError("[meshcore] path_hash_bytes must be 1, 2 or 3")
+
     hub_hex = str(rrc.get("hub_hash", "")).strip().replace("<", "").replace(">", "")
     try:
         hub_hash = bytes.fromhex(hub_hex)
@@ -253,6 +258,7 @@ def parse(data: dict, *, base_dir: Path | None = None) -> Config:
         require_scope=require_scope,
         text_prefix=str(mc.get("text_prefix", "")),
         peer_bridge_names=tuple(str(n).strip() for n in mc.get("peer_bridge_names", []) if str(n).strip()),
+        path_hash_bytes=path_hash_bytes,
         hub_hash=hub_hash,
         identity_path=identity_path,
         nick=nick,

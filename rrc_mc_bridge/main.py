@@ -33,6 +33,9 @@ async def mesh_session(cfg: Config, client: CompanionClient, bridge: Bridge, rea
         log.info("Channel slot %d = %s (%s) <-> room %s [%s]", m.slot, m.channel_name,
                  m.channel_type, m.room, m.direction)
 
+    await client.set_path_hash_bytes(cfg.path_hash_bytes)
+    log.info("Path hash width set to %d byte(s)", cfg.path_hash_bytes)
+
     if cfg.scope:
         await client.set_scope(cfg.scope, scope_key(cfg.scope))
         log.info("Flood scope set to %s", cfg.scope)
@@ -173,7 +176,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.check:
         mode = "dry-run" if cfg.dry_run else "LIVE"
-        print(f"Config OK ({mode}); scope={cfg.scope or 'NONE'}; {len(cfg.mappings)} mapping(s):")
+        print(f"Config OK ({mode}); scope={cfg.scope or 'NONE'}; path hash {cfg.path_hash_bytes} byte(s); "
+              f"{len(cfg.mappings)} mapping(s):")
         for m in cfg.mappings:
             print(f"  slot {m.slot}: {m.channel_name} ({m.channel_type}) <-> room {m.room} [{m.direction}]")
         return 0

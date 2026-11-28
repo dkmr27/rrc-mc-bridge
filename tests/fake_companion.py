@@ -17,6 +17,7 @@ class FakeCompanion:
         self.channels: dict[int, tuple[str, bytes]] = {0: ("Public", bytes(16))}
         self.default_scope: tuple[str, bytes] | None = None
         self.scope_override: bytes | None = None
+        self.path_hash_mode = 0
         self.queue: list[bytes] = []
         self.sent: list[tuple[int, str]] = []
         self.server: asyncio.base_events.Server | None = None
@@ -64,7 +65,14 @@ class FakeCompanion:
         if cmd == ml.CMD_APP_START:
             return [bytes([ml.RESP_SELF_INFO]) + bytes(ml.SELF_INFO_NAME_OFFSET - 1) + self.node_name.encode()]
         if cmd == ml.CMD_DEVICE_QUERY:
-            return [bytes([ml.RESP_DEVICE_INFO, 12])]
+            info = bytearray(82)
+            info[0], info[1], info[81] = ml.RESP_DEVICE_INFO, 12, self.path_hash_mode
+            return [bytes(info)]
+        if cmd == ml.CMD_SET_PATH_HASH_MODE:
+            if len(d) < 2 or d[0] != 0 or d[1] >= 3:
+                return [bytes([ml.RESP_ERR, 6])]
+            self.path_hash_mode = d[1]
+            return [bytes([ml.RESP_OK])]
         if cmd == ml.CMD_SET_CHANNEL:
             name = d[1:33].split(b"\x00")[0].decode()
             self.channels[d[0]] = (name, d[33:49])
