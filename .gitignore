@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Local runtime state and secrets: never commit
+identity
+*_identity
+paused
+config.toml

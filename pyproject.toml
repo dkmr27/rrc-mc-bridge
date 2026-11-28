@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rrc-mc-bridge"
+version = "0.1.0"
+description = "Chat bridge between MeshCore channels (via an openHop companion) and rrcd rooms"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "rns>=1.0",
+  "cbor2>=5.6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+rrc-mc-bridge = "rrc_mc_bridge.main:main"
+
+[tool.setuptools.packages.find]
+include = ["rrc_mc_bridge*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

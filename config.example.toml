@@ -1,0 +1,45 @@
+# rrc-mc-bridge example config. Copy to ~/.rrc-mc-bridge/config.toml and edit.
+# Check it with:  rrc-mc-bridge --check -c ~/.rrc-mc-bridge/config.toml
+
+enabled = true
+dry_run = true                 # first run: log only, send nothing. Set false to go live.
+# state_dir = "~/.rrc-mc-bridge"   # identity + pause state live here
+
+[meshcore]
+host = "127.0.0.1"
+port = 5060                    # dedicated companion frame server (see README)
+node_name = "rrc-bridge"       # must match the companion's node_name
+scope = "#au-nsw"              # region for scoped (transport) floods
+require_scope = true           # default; refuse to start without a scope
+# text_prefix = "rrc: "        # optional, shown before <nick>
+# peer_bridge_names = []       # other bridges' node names to ignore
+
+[rrc]
+hub_hash = "<hub destination hash, 32 hex chars>"
+# identity = "~/.rrc-mc-bridge/identity"
+nick = "mc-bridge"
+nick_suffix = "~mc"
+
+[limits]
+rrc_to_mc_burst = 4            # messages allowed straight away
+rrc_to_mc_interval_s = 15      # then one more every 15 s
+# rrc_to_mc_daily_cap = 200    # per channel; off unless set
+backlog_max_age_s = 60
+
+[control]
+operators = []                 # full RRC identity hashes (32 hex) allowed to use !bridge
+
+# [access]
+# rrc_allow = []               # if set, only these RRC identities reach the mesh
+# rrc_deny = []                # these RRC identities never reach the mesh
+
+[[bridge]]
+channel = { type = "hashtag", name = "#rrc-test" }
+room = "meshcore"
+direction = "both"
+
+# [[bridge]]
+# channel = { type = "private", name = "club", secret = "<32 hex chars>" }
+# room = "club"
+# direction = "mc_to_rrc"      # one-way: never transmits on RF
+# slot = 2                     # companion channel slot; default = next free from 1
